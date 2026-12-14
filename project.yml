@@ -1,0 +1,36 @@
+name: AlarmPlus
+options:
+  minimumXcodeGenVersion: 2.42.0
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AlarmPlus:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Domain
+      - Assets.xcassets
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Alarm+
+        NSAlarmKitUsageDescription: Alarm+ cần quyền báo thức để nhắc bạn đúng giờ.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: vn.minhduc.alarmplus
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  AlarmPlus:
+    build:
+      targets:
+        AlarmPlus: all

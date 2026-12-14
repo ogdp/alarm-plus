@@ -1,0 +1,66 @@
+name: Build AlarmPlus IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: alarmplus-build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Check Xcode and SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Domain tests
+        run: swift test
+      - name: Prepare project
+        run: |
+          brew install xcodegen
+          python3 scripts/create_icon.py
+          xcodegen generate
+      - name: Build unsigned for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project AlarmPlus.xcodeproj \
+            -scheme AlarmPlus -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee xcode-build.log
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/AlarmPlus.app dist/Payload/
+          test -f dist/Payload/AlarmPlus.app/Info.plist
+          test -f dist/Payload/AlarmPlus.app/AlarmPlus
+          /usr/libexec/PlistBuddy -c 'Print :NSAlarmKitUsageDescription' dist/Payload/AlarmPlus.app/Info.plist
+          cd dist
+          zip -qr AlarmPlus-unsigned.ipa Payload
+          unzip -t AlarmPlus-unsigned.ipa
+          shasum -a 256 AlarmPlus-unsigned.ipa > SHA256.txt
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlarmPlus-unsigned
+          path: |
+            dist/AlarmPlus-unsigned.ipa
+            dist/SHA256.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build-log
+          path: xcode-build.log
+          if-no-files-found: ignore
